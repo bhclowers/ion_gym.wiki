@@ -128,9 +128,9 @@ How the field is derived, the declared symmetry and the grid pitch with its cost
 
 **Saved fields.**
 
-- **field.load** — Reinstate a saved field for the loaded deck (field_io.load_field), so its next build is a cache hit with no re-solve. Arguments: Field file.
-- **field.open** — Open a saved field file with its own deck: the deck the file records (field_io.read_spec_from_field) replaces the loaded one, and the file's field is reinstated for it (field_io.load_field), so its next build is a cache hit with no re-solve. Arguments: Field file.
-- **field.save** — Save the loaded deck's solved field from the cache (never a re-solve) with its deck JSON beside it (field_io.save_field); the file names are the engine's (\<deck\>\_\_\<key8\>.field.npz and .spec.json). Arguments: Label; Folder; Send to this computer.
+- **field.load** — Reinstate a saved field for the loaded deck (field_io.load_field), so its next build is a cache hit with no re-solve, as a job: progress gives the arrays read of the total; a stop removes the staged copy and ends the job stopped with nothing reinstated or recorded. Arguments: Field file.
+- **field.open** — Open a saved field file with its own deck, as a job: the deck the file records (field_io.read_spec_from_field) replaces the loaded one, and the file's field is reinstated for it (field_io.load_field), so its next build is a cache hit with no re-solve. Arguments: Field file.
+- **field.save** — Save the loaded deck's solved field from the cache (never a re-solve) with its deck JSON beside it (field_io.save_field), as a job: the arrays are copied one at a time into a temporary file that replaces the target only when complete; progress gives the bytes written of the total; a stop deletes the temporary file (and the deck JSON this save wrote) and ends the job stopped, with nothing recorded. Arguments: Label; Folder; Send to this computer; Compress.
 - **field.relabel** — Relabel a saved field in the local registry (field_io.set_label; never rewrites the field file). Arguments: Field file; Label; Folder.
 - **field.solve** — Solve (or load from cache) and weight the field for the loaded deck. Arguments: Seed; Solve again; For a new flight.
 - **field.list** — The saved field files (field_io.scan_fields): path, label, deck name, key, whether each matches the loaded deck's geometry, and any problem reading it (an unreadable file is a row, not a drop). Arguments: Folder.
@@ -138,7 +138,7 @@ How the field is derived, the declared symmetry and the grid pitch with its cost
 **In the field cache dialog.**
 
 - **cache.list** — The disk cache's entries (fa_cache.entries), one row each with what a cache listing shows: key; deck (the deck that solved it) and produced_by (every deck that used it); shape (grid nodes per axis of one stored array), pitch_mm and n_electrodes (null when the entry does not record them); bytes; arrays (count); created and modified (ISO 8601 with the UTC offset; modified moves on every reuse) and mtime (seconds); the descriptor; and any problem reading it.
-- **cache.export** — Export one cache entry as a portable field bundle plus the deck JSON that produced it (field_io.export_field_bundle). Arguments: Cache entry; Export folder.
+- **cache.export** — Export one cache entry as a portable field bundle plus the deck JSON that produced it (field_io.export_field_bundle), as a job: the arrays are copied one at a time into a temporary file that replaces the target only when complete; progress gives the bytes written of the total; a stop deletes the temporary file (and the deck JSON this export wrote) and ends the job stopped, with nothing recorded. Arguments: Cache entry; Export folder; Compress.
 - **cache.remove** — Remove the cache entries named, as a job; each one's next build re-solves. Arguments: Cache entries.
 - **cache.clear** — Purge the whole solved-field cache, as a job: every disk entry AND every in-process basis cache (planar, r-z, STL, 3-D compose gradients); the next solve recomputes.
 
@@ -173,7 +173,8 @@ The background gas, the integration settings and the bounding planes that shape 
 **Gas.**
 
 - **gas.set** — Set the background gas. Arguments: Gas on; Gas; Temperature (K); Pressure (Torr); Cross section (m^2); Cross-section model; Collision model; Gas molecule diameter (nm).
-- **physics.cross_sections** — The hard-sphere cross section each of the deck's masses flies, at the deck's charge, from the pieces physics.ccs.ion_sigma_m2 is made of (the CCS fit, its domain, the fixed value), read from the deck alone: nothing is solved or flown. Arguments: Name species by.
+- **gas.set_ccs** — Set or clear the measured collision cross section of named masses in one step (the deck's collisions.ccs_species). Arguments: Masses (Da); Measured CCS (Å²); Clear (Da).
+- **physics.cross_sections** — The hard-sphere cross section each of the deck's masses flies, at the deck's charge, by the rule the flights use (physics.ccs.flown_sigma), with the measured CCS set for it (gas.set_ccs), read from the deck alone: nothing is solved or flown. Arguments: Name species by.
 
 **Integration.**
 
@@ -183,6 +184,7 @@ The background gas, the integration settings and the bounding planes that shape 
 **Bounds.**
 
 - **bounds.set** — Set the bounding planes. Arguments: Plane at x min; x min (mm); Plane at x max; x max (mm); Plane at y min; y min (mm); Plane at y max; y max (mm); Plane at z min; z min (mm); Plane at z max; z max (mm).
+- **physics.pe_animation** — A stored run's ions moving on the PE sheet, as one self-contained HTML page (viz.pe_animation), as a job: its progress gives the frames whose sheet is drawn, then the frames whose ions are placed, then the page being written; a stop ends it with no page (the job stopped, nothing recorded). Arguments: Species; Component; Centrifugal term; Plane; Cut; Cut at (mm); Electrodes; Trust radius; Ions shown; Run; Frames; Frame times; Strobe phase (deg); From (us); To (us); Most ions.
 
 ![web_physics_gas](images/web_physics_gas.png)
 
@@ -205,9 +207,9 @@ Fly the ions, the stations that record them, and the stored runs.
 **Stored runs.**
 
 - **run.select** — Make a stored run the active one. Arguments: Run.
-- **run.save** — Save a run's trajectories as a trajectory file (the active run when name is empty); returns the path written, the run and n_bytes (the file's size on disk; written lists it). Arguments: Run; Label; File; Number type; Send to this computer; File name.
-- **run.export** — A run as a file: kind 'csv' (one row per recorded step, full float64, with the ion index and fate) or 'npz' (the trajectory file, exactly what run.save writes). Arguments: Format; Run; File; Number type; File name.
-- **run.load** — Load a trajectory file as a stored run and make it active. Arguments: Run file; Run name.
+- **run.save** — Save a run's trajectories as a trajectory file (the active run when name is empty), as a job; returns the path written, the run and n_bytes (the file's size on disk; written lists it). Arguments: Run; Label; File; Number type; Compress; Send to this computer; File name.
+- **run.export** — A run as a file, as a job: kind 'csv' (one row per recorded step, full float64, with the ion index and fate) or 'npz' (the trajectory file run.save writes, at this command's dtype and compress). Arguments: Format; Run; File; Number type; Compress; File name.
+- **run.load** — Load a trajectory file as a stored run and make it active, as a job: progress gives the ions read of the total, and a stop ends it with nothing stored (the run is stored only once every ion is read). Arguments: Run file; Run name.
 - **run.clear** — Drop every stored run (and its trajectories' memory).
 
 ![web_fly_stations](images/web_fly_stations.png)
@@ -248,7 +250,7 @@ Statistics, plots, impact maps and thermal assessments of the stored runs; the p
 
 **PE surface.**
 
-- **physics.pe_surface** — The potential-energy sheet an ion of one of the deck's masses sees on one plane of the solved field (through the core, viz.pe_view). Arguments: Species; Component; Plane; Cut; Cut at (mm); Electrodes; Trust radius; Lab time (us); Drape the run's paths; Drape scope; Run; Color scheme; Export CSV.
+- **physics.pe_surface** — The potential-energy sheet an ion of one of the deck's masses sees on one plane of the solved field (through the core, viz.pe_view). Arguments: Species; Component; Centrifugal term; Plane; Cut; Cut at (mm); Electrodes; Trust radius; Lab time (us); Drape the run's paths; Drape scope; Run; Color scheme; Export CSV.
 
 ![web_analyze_plot](images/web_analyze_plot.png)
 

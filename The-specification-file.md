@@ -228,6 +228,7 @@ The velocity terms add. `ke_lo` and `ke_hi` are the energy of a directed beam's 
 | `sigma_model` | `"ccs_fit"` | default |
 | `ccs_fit_class` | `"all"` | default |
 | `sds_species` | `[]` | default |
+| `ccs_species` | `[]` | default |
 
 ### `integration`
 
